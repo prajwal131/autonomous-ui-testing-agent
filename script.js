@@ -29,6 +29,8 @@ function renderProducts() {
 
 function addToCart(productId) {
   const product = products.find((item) => item.id === productId);
+  if (!product) return;
+
   const cartItem = cart.find((item) => item.id === productId);
 
   if (cartItem) {
@@ -42,15 +44,9 @@ function addToCart(productId) {
 
 function changeQuantity(productId, amount) {
   const cartItem = cart.find((item) => item.id === productId);
-
   if (!cartItem) return;
 
-  cartItem.quantity += amount;
-
-  if (cartItem.quantity < 1) {
-    cartItem.quantity = 1;
-  }
-
+  cartItem.quantity = Math.max(1, cartItem.quantity + amount);
   renderCart();
 }
 
