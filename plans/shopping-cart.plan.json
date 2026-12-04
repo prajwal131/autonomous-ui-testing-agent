@@ -1,0 +1,165 @@
+{
+  "version": 2,
+  "source": {
+    "kind": "mock-issue",
+    "title": "Build a shopping cart with quantity updates and total calculation",
+    "labels": ["ready for QA", "feature"]
+  },
+  "app": {
+    "entry": "index.html"
+  },
+  "scenarios": [
+    {
+      "id": "TS-001",
+      "title": "Add an available product to the cart",
+      "acceptanceCriteria": ["AC1", "AC2", "AC5"],
+      "steps": [
+        {
+          "action": "assertRegionText",
+          "region": "Your Cart",
+          "value": "Your cart is empty.",
+          "description": "The cart starts empty."
+        },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Add to Cart", "region": "Products", "context": "Product A" },
+          "description": "Add Product A from the product list."
+        },
+        {
+          "action": "assertRegionText",
+          "region": "Your Cart",
+          "value": "Product A",
+          "description": "The cart shows the product name."
+        },
+        {
+          "action": "assertRegionText",
+          "region": "Your Cart",
+          "value": "Unit price: \u20b91000.00",
+          "description": "The cart shows the unit price."
+        },
+        {
+          "action": "assertRegionText",
+          "region": "Your Cart",
+          "value": "Quantity: 1",
+          "description": "The cart shows quantity 1."
+        },
+        {
+          "action": "assertRegionText",
+          "region": "Your Cart",
+          "value": "Line total: \u20b91000.00",
+          "description": "The line total equals price x quantity."
+        },
+        {
+          "action": "assertRegionText",
+          "region": "Your Cart",
+          "value": "Subtotal: \u20b91000.00",
+          "description": "The subtotal equals the line total."
+        }
+      ]
+    },
+    {
+      "id": "TS-002",
+      "title": "Update product quantity and verify line total and subtotal updates",
+      "acceptanceCriteria": ["AC3", "AC4", "AC5"],
+      "steps": [
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Add to Cart", "region": "Products", "context": "Product A" },
+          "description": "Add Product A."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Quantity: 1", "description": "Baseline quantity is 1." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b91000.00", "description": "Baseline line total." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b91000.00", "description": "Baseline subtotal." },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "+", "region": "Your Cart", "context": "Product A" },
+          "description": "Increase Product A quantity."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Quantity: 2", "description": "Quantity increased to 2." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b92000.00", "description": "Line total doubled." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b92000.00", "description": "Subtotal doubled." },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "\u2212", "region": "Your Cart", "context": "Product A" },
+          "description": "Decrease Product A quantity."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Quantity: 1", "description": "Quantity returned to 1." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b91000.00", "description": "Line total returned to 1000." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b91000.00", "description": "Subtotal returned to 1000." }
+      ]
+    },
+    {
+      "id": "TS-003",
+      "title": "Attempt to reduce product quantity below 1",
+      "acceptanceCriteria": ["AC6"],
+      "steps": [
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Add to Cart", "region": "Products", "context": "Product A" },
+          "description": "Add Product A."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Quantity: 1", "description": "Quantity starts at 1." },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "\u2212", "region": "Your Cart", "context": "Product A" },
+          "description": "Try to decrease below 1."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Quantity: 1", "description": "Quantity is clamped at 1." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b91000.00", "description": "Line total is unchanged." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b91000.00", "description": "Subtotal is unchanged." }
+      ]
+    },
+    {
+      "id": "TS-004",
+      "title": "Remove a product from the cart and verify subtotal and empty-cart message",
+      "acceptanceCriteria": ["AC7", "AC8", "AC9"],
+      "steps": [
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Add to Cart", "region": "Products", "context": "Product A" },
+          "description": "Add Product A."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b91000.00", "description": "Subtotal before removal." },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Remove", "region": "Your Cart", "context": "Product A" },
+          "description": "Remove Product A."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Your cart is empty.", "description": "Empty-cart message is shown." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b90.00", "description": "Subtotal resets to zero." }
+      ]
+    },
+    {
+      "id": "TS-005",
+      "title": "Verify line totals and subtotal with multiple products in the cart",
+      "acceptanceCriteria": ["AC2", "AC4", "AC5"],
+      "steps": [
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Add to Cart", "region": "Products", "context": "Product A" },
+          "description": "Add Product A."
+        },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "Add to Cart", "region": "Products", "context": "Product B" },
+          "description": "Add Product B."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Product A", "description": "Product A is listed." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Product B", "description": "Product B is listed." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Unit price: \u20b91000.00", "description": "Product A unit price." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Unit price: \u20b9500.00", "description": "Product B unit price." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b91000.00", "description": "Product A line total." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b9500.00", "description": "Product B line total." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b91500.00", "description": "Subtotal sums both lines." },
+        {
+          "action": "click",
+          "target": { "role": "button", "name": "+", "region": "Your Cart", "context": "Product B" },
+          "description": "Increase Product B quantity."
+        },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Quantity: 2", "description": "Product B quantity is 2." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Line total: \u20b91000.00", "description": "Product B line total updated." },
+        { "action": "assertRegionText", "region": "Your Cart", "value": "Subtotal: \u20b92000.00", "description": "Subtotal reflects the quantity change." }
+      ]
+    }
+  ]
+}

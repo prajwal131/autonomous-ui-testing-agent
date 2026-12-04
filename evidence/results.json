@@ -1,0 +1,861 @@
+{
+  "run": {
+    "startedAt": "2026-12-04T08:40:11.371Z",
+    "finishedAt": "2026-12-04T08:40:22.422Z",
+    "durationMs": 11051,
+    "policy": "scripted",
+    "model": null,
+    "baseUrl": "http://127.0.0.1:60288/",
+    "planSource": "deterministic plan (no GEMINI_API_KEY configured)"
+  },
+  "issue": {
+    "title": "Build a shopping cart with quantity updates and total calculation",
+    "source": "fixture",
+    "labels": [
+      "ready for QA",
+      "feature"
+    ],
+    "url": "fixtures/mock-issue.md"
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC1",
+      "text": "A shopper can add an available product to the cart."
+    },
+    {
+      "id": "AC2",
+      "text": "The cart displays each added product's name, unit price, quantity, and line total."
+    },
+    {
+      "id": "AC3",
+      "text": "The shopper can increase or decrease a product's quantity."
+    },
+    {
+      "id": "AC4",
+      "text": "The line total updates when the quantity changes."
+    },
+    {
+      "id": "AC5",
+      "text": "The cart subtotal equals the sum of all line totals."
+    },
+    {
+      "id": "AC6",
+      "text": "Quantity cannot be reduced below 1; use a remove action to delete the item."
+    },
+    {
+      "id": "AC7",
+      "text": "The shopper can remove a product from the cart."
+    },
+    {
+      "id": "AC8",
+      "text": "The cart displays an empty-cart message when no products remain."
+    },
+    {
+      "id": "AC9",
+      "text": "The cart subtotal updates correctly after a product is removed."
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "durationMs": 10764
+  },
+  "scenarios": [
+    {
+      "id": "TS-001",
+      "title": "Add an available product to the cart",
+      "acceptanceCriteria": [
+        "AC1",
+        "AC2",
+        "AC5"
+      ],
+      "status": "passed",
+      "failureReason": "",
+      "durationMs": 2217,
+      "steps": [
+        {
+          "step": 1,
+          "thought": "I will verify the \"Your Cart\" region contains \"Your cart is empty.\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Your cart is empty.",
+            "description": "The cart starts empty."
+          },
+          "result": "\"Your Cart\" contains \"Your cart is empty.\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/01-assertRegionText.png"
+        },
+        {
+          "step": 2,
+          "thought": "I see 3 \"Add to Cart\" control(s) in \"Products\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Add to Cart",
+              "region": "Products",
+              "context": "Product A"
+            },
+            "description": "Add Product A from the product list."
+          },
+          "result": "Clicked \"Add to Cart\" in \"Products\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/02-click.png"
+        },
+        {
+          "step": 3,
+          "thought": "I will verify the \"Your Cart\" region contains \"Product A\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Product A",
+            "description": "The cart shows the product name."
+          },
+          "result": "\"Your Cart\" contains \"Product A\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/03-assertRegionText.png"
+        },
+        {
+          "step": 4,
+          "thought": "I will verify the \"Your Cart\" region contains \"Unit price: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Unit price: ₹1000.00",
+            "description": "The cart shows the unit price."
+          },
+          "result": "\"Your Cart\" contains \"Unit price: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/04-assertRegionText.png"
+        },
+        {
+          "step": 5,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 1\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 1",
+            "description": "The cart shows quantity 1."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 1\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/05-assertRegionText.png"
+        },
+        {
+          "step": 6,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹1000.00",
+            "description": "The line total equals price x quantity."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/06-assertRegionText.png"
+        },
+        {
+          "step": 7,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹1000.00",
+            "description": "The subtotal equals the line total."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/07-assertRegionText.png"
+        },
+        {
+          "step": 8,
+          "thought": "The plan is complete; every planned assertion passed.",
+          "action": {
+            "action": "finish",
+            "passed": true,
+            "reason": "All planned steps completed and every assertion passed."
+          },
+          "result": "All planned steps completed and every assertion passed.",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-001/08-finish.png"
+        }
+      ],
+      "video": "videos/TS-001.webm",
+      "consoleErrors": [],
+      "log": "logs/TS-001.log.md"
+    },
+    {
+      "id": "TS-002",
+      "title": "Update product quantity and verify line total and subtotal updates",
+      "acceptanceCriteria": [
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "status": "passed",
+      "failureReason": "",
+      "durationMs": 3870,
+      "steps": [
+        {
+          "step": 1,
+          "thought": "I see 3 \"Add to Cart\" control(s) in \"Products\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Add to Cart",
+              "region": "Products",
+              "context": "Product A"
+            },
+            "description": "Add Product A."
+          },
+          "result": "Clicked \"Add to Cart\" in \"Products\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/01-click.png"
+        },
+        {
+          "step": 2,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 1\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 1",
+            "description": "Baseline quantity is 1."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 1\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/02-assertRegionText.png"
+        },
+        {
+          "step": 3,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹1000.00",
+            "description": "Baseline line total."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": null
+        },
+        {
+          "step": 4,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹1000.00",
+            "description": "Baseline subtotal."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/04-assertRegionText.png"
+        },
+        {
+          "step": 5,
+          "thought": "I see 1 \"+\" control(s) in \"Your Cart\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "+",
+              "region": "Your Cart",
+              "context": "Product A"
+            },
+            "description": "Increase Product A quantity."
+          },
+          "result": "Clicked \"+\" in \"Your Cart\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/05-click.png"
+        },
+        {
+          "step": 6,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 2\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 2",
+            "description": "Quantity increased to 2."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 2\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/06-assertRegionText.png"
+        },
+        {
+          "step": 7,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹2000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹2000.00",
+            "description": "Line total doubled."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹2000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/07-assertRegionText.png"
+        },
+        {
+          "step": 8,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹2000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹2000.00",
+            "description": "Subtotal doubled."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹2000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/08-assertRegionText.png"
+        },
+        {
+          "step": 9,
+          "thought": "I see 1 \"−\" control(s) in \"Your Cart\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "−",
+              "region": "Your Cart",
+              "context": "Product A"
+            },
+            "description": "Decrease Product A quantity."
+          },
+          "result": "Clicked \"−\" in \"Your Cart\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/09-click.png"
+        },
+        {
+          "step": 10,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 1\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 1",
+            "description": "Quantity returned to 1."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 1\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/10-assertRegionText.png"
+        },
+        {
+          "step": 11,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹1000.00",
+            "description": "Line total returned to 1000."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": null
+        },
+        {
+          "step": 12,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹1000.00",
+            "description": "Subtotal returned to 1000."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/12-assertRegionText.png"
+        },
+        {
+          "step": 13,
+          "thought": "The plan is complete; every planned assertion passed.",
+          "action": {
+            "action": "finish",
+            "passed": true,
+            "reason": "All planned steps completed and every assertion passed."
+          },
+          "result": "All planned steps completed and every assertion passed.",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-002/13-finish.png"
+        }
+      ],
+      "video": "videos/TS-002.webm",
+      "consoleErrors": [],
+      "log": "logs/TS-002.log.md"
+    },
+    {
+      "id": "TS-003",
+      "title": "Attempt to reduce product quantity below 1",
+      "acceptanceCriteria": [
+        "AC6"
+      ],
+      "status": "passed",
+      "failureReason": "",
+      "durationMs": 1444,
+      "steps": [
+        {
+          "step": 1,
+          "thought": "I see 3 \"Add to Cart\" control(s) in \"Products\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Add to Cart",
+              "region": "Products",
+              "context": "Product A"
+            },
+            "description": "Add Product A."
+          },
+          "result": "Clicked \"Add to Cart\" in \"Products\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/01-click.png"
+        },
+        {
+          "step": 2,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 1\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 1",
+            "description": "Quantity starts at 1."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 1\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/02-assertRegionText.png"
+        },
+        {
+          "step": 3,
+          "thought": "I see 1 \"−\" control(s) in \"Your Cart\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "−",
+              "region": "Your Cart",
+              "context": "Product A"
+            },
+            "description": "Try to decrease below 1."
+          },
+          "result": "Clicked \"−\" in \"Your Cart\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/03-click.png"
+        },
+        {
+          "step": 4,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 1\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 1",
+            "description": "Quantity is clamped at 1."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 1\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/04-assertRegionText.png"
+        },
+        {
+          "step": 5,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹1000.00",
+            "description": "Line total is unchanged."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/05-assertRegionText.png"
+        },
+        {
+          "step": 6,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹1000.00",
+            "description": "Subtotal is unchanged."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/06-assertRegionText.png"
+        },
+        {
+          "step": 7,
+          "thought": "The plan is complete; every planned assertion passed.",
+          "action": {
+            "action": "finish",
+            "passed": true,
+            "reason": "All planned steps completed and every assertion passed."
+          },
+          "result": "All planned steps completed and every assertion passed.",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-003/07-finish.png"
+        }
+      ],
+      "video": "videos/TS-003.webm",
+      "consoleErrors": [],
+      "log": "logs/TS-003.log.md"
+    },
+    {
+      "id": "TS-004",
+      "title": "Remove a product from the cart and verify subtotal and empty-cart message",
+      "acceptanceCriteria": [
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "status": "passed",
+      "failureReason": "",
+      "durationMs": 1089,
+      "steps": [
+        {
+          "step": 1,
+          "thought": "I see 3 \"Add to Cart\" control(s) in \"Products\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Add to Cart",
+              "region": "Products",
+              "context": "Product A"
+            },
+            "description": "Add Product A."
+          },
+          "result": "Clicked \"Add to Cart\" in \"Products\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-004/01-click.png"
+        },
+        {
+          "step": 2,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹1000.00",
+            "description": "Subtotal before removal."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-004/02-assertRegionText.png"
+        },
+        {
+          "step": 3,
+          "thought": "I see 1 \"Remove\" control(s) in \"Your Cart\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Remove",
+              "region": "Your Cart",
+              "context": "Product A"
+            },
+            "description": "Remove Product A."
+          },
+          "result": "Clicked \"Remove\" in \"Your Cart\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-004/03-click.png"
+        },
+        {
+          "step": 4,
+          "thought": "I will verify the \"Your Cart\" region contains \"Your cart is empty.\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Your cart is empty.",
+            "description": "Empty-cart message is shown."
+          },
+          "result": "\"Your Cart\" contains \"Your cart is empty.\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-004/04-assertRegionText.png"
+        },
+        {
+          "step": 5,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹0.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹0.00",
+            "description": "Subtotal resets to zero."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹0.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-004/05-assertRegionText.png"
+        },
+        {
+          "step": 6,
+          "thought": "The plan is complete; every planned assertion passed.",
+          "action": {
+            "action": "finish",
+            "passed": true,
+            "reason": "All planned steps completed and every assertion passed."
+          },
+          "result": "All planned steps completed and every assertion passed.",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-004/06-finish.png"
+        }
+      ],
+      "video": "videos/TS-004.webm",
+      "consoleErrors": [],
+      "log": "logs/TS-004.log.md"
+    },
+    {
+      "id": "TS-005",
+      "title": "Verify line totals and subtotal with multiple products in the cart",
+      "acceptanceCriteria": [
+        "AC2",
+        "AC4",
+        "AC5"
+      ],
+      "status": "passed",
+      "failureReason": "",
+      "durationMs": 2144,
+      "steps": [
+        {
+          "step": 1,
+          "thought": "I see 3 \"Add to Cart\" control(s) in \"Products\". I will click the one inside \"Product A\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Add to Cart",
+              "region": "Products",
+              "context": "Product A"
+            },
+            "description": "Add Product A."
+          },
+          "result": "Clicked \"Add to Cart\" in \"Products\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/01-click.png"
+        },
+        {
+          "step": 2,
+          "thought": "I see 3 \"Add to Cart\" control(s) in \"Products\". I will click the one inside \"Product B\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "Add to Cart",
+              "region": "Products",
+              "context": "Product B"
+            },
+            "description": "Add Product B."
+          },
+          "result": "Clicked \"Add to Cart\" in \"Products\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/02-click.png"
+        },
+        {
+          "step": 3,
+          "thought": "I will verify the \"Your Cart\" region contains \"Product A\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Product A",
+            "description": "Product A is listed."
+          },
+          "result": "\"Your Cart\" contains \"Product A\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/03-assertRegionText.png"
+        },
+        {
+          "step": 4,
+          "thought": "I will verify the \"Your Cart\" region contains \"Product B\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Product B",
+            "description": "Product B is listed."
+          },
+          "result": "\"Your Cart\" contains \"Product B\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/04-assertRegionText.png"
+        },
+        {
+          "step": 5,
+          "thought": "I will verify the \"Your Cart\" region contains \"Unit price: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Unit price: ₹1000.00",
+            "description": "Product A unit price."
+          },
+          "result": "\"Your Cart\" contains \"Unit price: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/05-assertRegionText.png"
+        },
+        {
+          "step": 6,
+          "thought": "I will verify the \"Your Cart\" region contains \"Unit price: ₹500.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Unit price: ₹500.00",
+            "description": "Product B unit price."
+          },
+          "result": "\"Your Cart\" contains \"Unit price: ₹500.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/06-assertRegionText.png"
+        },
+        {
+          "step": 7,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹1000.00",
+            "description": "Product A line total."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/07-assertRegionText.png"
+        },
+        {
+          "step": 8,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹500.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹500.00",
+            "description": "Product B line total."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹500.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/08-assertRegionText.png"
+        },
+        {
+          "step": 9,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹1500.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹1500.00",
+            "description": "Subtotal sums both lines."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹1500.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/09-assertRegionText.png"
+        },
+        {
+          "step": 10,
+          "thought": "I see 2 \"+\" control(s) in \"Your Cart\". I will click the one inside \"Product B\".",
+          "action": {
+            "action": "click",
+            "target": {
+              "role": "button",
+              "name": "+",
+              "region": "Your Cart",
+              "context": "Product B"
+            },
+            "description": "Increase Product B quantity."
+          },
+          "result": "Clicked \"+\" in \"Your Cart\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/10-click.png"
+        },
+        {
+          "step": 11,
+          "thought": "I will verify the \"Your Cart\" region contains \"Quantity: 2\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Quantity: 2",
+            "description": "Product B quantity is 2."
+          },
+          "result": "\"Your Cart\" contains \"Quantity: 2\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/11-assertRegionText.png"
+        },
+        {
+          "step": 12,
+          "thought": "I will verify the \"Your Cart\" region contains \"Line total: ₹1000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Line total: ₹1000.00",
+            "description": "Product B line total updated."
+          },
+          "result": "\"Your Cart\" contains \"Line total: ₹1000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/12-assertRegionText.png"
+        },
+        {
+          "step": 13,
+          "thought": "I will verify the \"Your Cart\" region contains \"Subtotal: ₹2000.00\".",
+          "action": {
+            "action": "assertRegionText",
+            "region": "Your Cart",
+            "value": "Subtotal: ₹2000.00",
+            "description": "Subtotal reflects the quantity change."
+          },
+          "result": "\"Your Cart\" contains \"Subtotal: ₹2000.00\".",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/13-assertRegionText.png"
+        },
+        {
+          "step": 14,
+          "thought": "The plan is complete; every planned assertion passed.",
+          "action": {
+            "action": "finish",
+            "passed": true,
+            "reason": "All planned steps completed and every assertion passed."
+          },
+          "result": "All planned steps completed and every assertion passed.",
+          "status": "passed",
+          "healed": false,
+          "screenshot": "screenshots/TS-005/14-finish.png"
+        }
+      ],
+      "video": "videos/TS-005.webm",
+      "consoleErrors": [],
+      "log": "logs/TS-005.log.md"
+    }
+  ],
+  "fatalError": null
+}

@@ -1,0 +1,51 @@
+name: Autonomous UI QA
+
+on:
+  issues:
+    types: [labeled, opened, reopened, edited]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  qa-agent:
+    # Only run when the issue carries the Ready for QA label.
+    if: contains(github.event.issue.labels.*.name, 'ready for QA')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run autonomous UI agent
+        run: node scripts/run-agent.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          GITHUB_ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AGENT_HEADLESS: "true"
+          AGENT_POLICY: auto
+
+      - name: Upload execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-evidence
+          path: evidence/
+          retention-days: 30

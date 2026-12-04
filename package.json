@@ -1,0 +1,31 @@
+{
+  "name": "autonomous-ui-testing-agent",
+  "version": "2.0.0",
+  "description": "Autonomous, LLM-driven UI testing agent (GitHub RFQA issue -> scenarios -> Playwright agent run -> evidence)",
+  "main": "index.html",
+  "scripts": {
+    "test": "playwright test",
+    "agent": "node scripts/run-agent.mjs",
+    "plan": "node generate-test-plan.mjs",
+    "generate:tests": "node generate-playwright-tests.mjs",
+    "webhook": "node webhook-server.mjs",
+    "verify:gemini": "node test-gemini.mjs"
+  },
+  "keywords": [
+    "playwright",
+    "gemini",
+    "autonomous-agent",
+    "qa"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "playwright": "^1.65.2"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "dotenv": "^18.0.10"
+  }
+}
