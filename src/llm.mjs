@@ -2,6 +2,15 @@ import { GoogleGenAI } from "@google/genai";
 import { config, hasLlm } from "./config.mjs";
 
 let client = null;
+const MAX_TRANSIENT_RETRIES = 2;
+const MIN_REQUEST_INTERVAL_MS = 4200;
+let lastRequestAt = 0;
+
+async function waitForRequestSlot() {
+  const waitMs = MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt);
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+  lastRequestAt = Date.now();
+}
 
 function getClient() {
   if (!hasLlm()) return null;
@@ -38,15 +47,36 @@ export async function generateText(prompt, { systemInstruction, json = false, te
   const ai = getClient();
   if (!ai) return null;
 
-  const response = await ai.models.generateContent({
-    model: config.model,
-    contents: prompt,
-    config: {
-      temperature,
-      ...(systemInstruction ? { systemInstruction } : {}),
-      ...(json ? { responseMimeType: "application/json" } : {})
+  let response;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await waitForRequestSlot();
+      response = await ai.models.generateContent({
+        model: config.model,
+        contents: prompt,
+        config: {
+          temperature,
+          ...(systemInstruction ? { systemInstruction } : {}),
+          ...(json ? { responseMimeType: "application/json" } : {})
+        }
+      });
+      break;
+    } catch (error) {
+      const message = String(error?.message || "");
+      const status = String(error?.status || error?.code || "");
+      const transient = /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE/.test(`${status} ${message}`);
+      if (!transient || attempt >= MAX_TRANSIENT_RETRIES) throw error;
+
+      const retryDelay = message.match(/"retryDelay"\s*:\s*"([\d.]+)s"/);
+      const delayMs = retryDelay
+        ? Math.min(Number(retryDelay[1]) * 1000, 60000)
+        : Math.min(1000 * 2 ** attempt, 8000);
+      console.warn(
+        `[llm] Gemini temporarily unavailable; retry ${attempt + 1}/${MAX_TRANSIENT_RETRIES} in ${Math.ceil(delayMs / 1000)}s.`
+      );
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
-  });
+  }
 
   return response.text ?? "";
 }

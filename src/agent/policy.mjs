@@ -82,7 +82,6 @@ export class LlmPolicy {
   constructor(scenario) {
     this.scenario = scenario;
     this.name = "llm";
-    this.fallback = new ScriptedPolicy(scenario);
   }
 
   async next(observation, state) {
@@ -120,18 +119,14 @@ Choose the single next action.`;
       const result = await generateJson(prompt, { systemInstruction: LLM_SYSTEM, temperature: 0.1 });
       const action = result?.action;
       if (!action || !ALLOWED_ACTIONS.has(action.action)) {
-        return this.fallback.next(observation, state);
+        throw new Error(`Gemini returned an unsupported action "${action?.action || "missing"}".`);
       }
       return {
         action,
         thought: result.thought || describeAction(action, observation)
       };
     } catch (error) {
-      const fallback = await this.fallback.next(observation, state);
-      return {
-        action: fallback.action,
-        thought: `LLM call failed (${error.message}); falling back to the deterministic plan.`
-      };
+      throw new Error(`LLM policy request failed: ${error.message}`, { cause: error });
     }
   }
 }

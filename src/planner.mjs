@@ -8,27 +8,64 @@ const ALLOWED_ACTIONS = new Set([
   "click",
   "assertRegionText",
   "assertPageText",
-  "assertCount",
-  "finish",
-  "done"
+  "assertCount"
 ]);
+
+const CART_SCENARIO_CRITERIA = [
+  ["TS-001", ["AC1", "AC2", "AC5"]],
+  ["TS-002", ["AC3", "AC4", "AC5"]],
+  ["TS-003", ["AC6"]],
+  ["TS-004", ["AC7", "AC8", "AC9"]],
+  ["TS-005", ["AC5", "AC8", "AC9"]]
+];
+const ASSERTION_ACTIONS = new Set(["assertRegionText", "assertPageText", "assertCount"]);
+
+function inferCriterionId(text, index) {
+  const value = text.toLowerCase();
+  if (/add an available product|add.*product to the cart/.test(value)) return "AC1";
+  if (/displays?.*(name|unit price|quantity|line total)|name.*unit price.*quantity.*line total/.test(value)) return "AC2";
+  if (/increase or decrease|change.*quantity|quantity.*increase|quantity.*decrease/.test(value)) return "AC3";
+  if (/line total.*updates?.*quantity|line total.*changes?/.test(value)) return "AC4";
+  if (/subtotal.*sum of all line totals|subtotal.*sum/.test(value)) return "AC5";
+  if (/quantity cannot.*below 1|minimum quantity|quantity.*reduced below 1/.test(value)) return "AC6";
+  if (/remove.*product|remove.*item/.test(value)) return "AC7";
+  if (/empty.cart message|empty cart.*message/.test(value)) return "AC8";
+  if (/subtotal.*updates?.*after.*remov|subtotal.*correctly.*remov/.test(value)) return "AC9";
+  return `AC${index + 1}`;
+}
 
 const PLANNER_SYSTEM = `You are a senior QA engineer. You turn a GitHub issue's acceptance criteria into
 an executable UI test plan for a browser agent. You never invent features that are not in the issue.
 You only use semantic targets (accessible role, name, region heading, nearby context text) - never CSS
 selectors or XPath. Every assertion must trace back to an acceptance criterion.`;
 
-export function validatePlan(plan) {
+export function validatePlan(plan, criteria = []) {
   if (!plan || typeof plan !== "object") return "plan is not an object";
   if (!Array.isArray(plan.scenarios) || plan.scenarios.length === 0) return "plan has no scenarios";
+  const scenarioIds = new Set();
   for (const scenario of plan.scenarios) {
-    if (!scenario.id || !scenario.title) return "a scenario is missing id/title";
+    if (
+      typeof scenario.id !== "string" ||
+      !/^[a-z0-9_-]+$/i.test(scenario.id) ||
+      typeof scenario.title !== "string" ||
+      !scenario.title
+    ) {
+      return "a scenario has an invalid or missing id/title";
+    }
+    if (scenarioIds.has(scenario.id)) return `duplicate scenario id "${scenario.id}"`;
+    scenarioIds.add(scenario.id);
     if (!Array.isArray(scenario.steps) || scenario.steps.length === 0) {
       return `scenario ${scenario.id} has no steps`;
     }
+    if (!Array.isArray(scenario.acceptanceCriteria)) {
+      return `scenario ${scenario.id} has no acceptance criteria mapping`;
+    }
+    if (!scenario.steps.some((step) => step && ASSERTION_ACTIONS.has(step.action))) {
+      return `scenario ${scenario.id} has no assertion steps`;
+    }
     for (const step of scenario.steps) {
-      if (!ALLOWED_ACTIONS.has(step.action)) {
-        return `scenario ${scenario.id} uses unsupported action "${step.action}"`;
+      if (!step || !ALLOWED_ACTIONS.has(step.action)) {
+        return `scenario ${scenario.id} uses unsupported action "${step?.action}"`;
       }
       if (step.action === "click" && (!step.target || !step.target.name)) {
         return `scenario ${scenario.id} has a click without a target name`;
@@ -36,12 +73,73 @@ export function validatePlan(plan) {
       if (step.action === "assertRegionText" && (!step.region || !step.value)) {
         return `scenario ${scenario.id} has assertRegionText without region/value`;
       }
+      if (step.action === "assertPageText" && !step.value) {
+        return `scenario ${scenario.id} has assertPageText without a value`;
+      }
+      if (
+        step.action === "assertCount" &&
+        (!step.target || !Number.isInteger(Number(step.value)) || Number(step.value) < 0)
+      ) {
+        return `scenario ${scenario.id} has assertCount without a target and non-negative integer value`;
+      }
+      if (typeof step.value === "string" && /\$\d/.test(step.value)) {
+        return `scenario ${scenario.id} uses dollar currency in an assertion`;
+      }
+    }
+  }
+
+  const criterionIds = new Set(criteria.map((criterion) => criterion.id));
+  if (["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9"].every((id) => criterionIds.has(id))) {
+    if (plan.scenarios.length !== CART_SCENARIO_CRITERIA.length) {
+      return `shopping-cart plan must contain exactly ${CART_SCENARIO_CRITERIA.length} scenarios`;
+    }
+    for (const [id, expectedCriteria] of CART_SCENARIO_CRITERIA) {
+      const scenario = plan.scenarios.find((item) => item.id === id);
+      if (!scenario) return `shopping-cart plan is missing ${id}`;
+      const actual = [...scenario.acceptanceCriteria].sort();
+      if (JSON.stringify(actual) !== JSON.stringify([...expectedCriteria].sort())) {
+        return `${id} must map to ${expectedCriteria.join(", ")}`;
+      }
+    }
+
+    const stepsFor = (id) => plan.scenarios.find((scenario) => scenario.id === id).steps;
+    const valuesFor = (id) => stepsFor(id).map((step) => String(step.value || ""));
+    const clicksFor = (id) => stepsFor(id).filter((step) => step.action === "click");
+    const hasAssertionValue = (id, value) =>
+      valuesFor(id).some((actual) => actual.toLowerCase().includes(value.toLowerCase()));
+    const hasEmptyCartAssertion = (id) =>
+      valuesFor(id).some((actual) => actual.toLowerCase().includes("your cart is empty"));
+
+    if (!hasAssertionValue("TS-001", "₹1000.00")) return "TS-001 must assert the ₹1000.00 product total";
+    if (!clicksFor("TS-002").some((step) => step.target?.name === "+") || !hasAssertionValue("TS-002", "₹2000.00")) {
+      return "TS-002 must increase quantity and assert ₹2000.00";
+    }
+    if (
+      !clicksFor("TS-003").some((step) => step.target?.name === "−") ||
+      !hasAssertionValue("TS-003", "Quantity: 1")
+    ) {
+      return "TS-003 must attempt to decrease quantity and assert it remains 1";
+    }
+    if (!clicksFor("TS-004").some((step) => step.target?.name === "Remove")) {
+      return "TS-004 must click the button named Remove";
+    }
+    if (!hasEmptyCartAssertion("TS-004")) return "TS-004 must assert the empty-cart message";
+    if (!hasAssertionValue("TS-004", "Subtotal: ₹0.00")) {
+      return "TS-004 must assert Subtotal: ₹0.00 after removal";
+    }
+    if (!clicksFor("TS-005").some((step) => step.target?.context?.includes("Product C"))) {
+      return "TS-005 must add Product C";
+    }
+    if (!hasAssertionValue("TS-005", "₹250.00")) return "TS-005 must assert Product C at ₹250.00";
+    if (!hasEmptyCartAssertion("TS-005")) return "TS-005 must assert the empty-cart message";
+    if (!hasAssertionValue("TS-005", "Subtotal: ₹0.00")) {
+      return "TS-005 must assert Subtotal: ₹0.00 after removing all products";
     }
   }
   return null;
 }
 
-function buildPlannerPrompt(issue, criteria) {
+function buildPlannerPrompt(issue, criteria, feedback = "") {
   return `Issue title: ${issue.title}
 
 Issue body / acceptance criteria:
@@ -49,6 +147,8 @@ ${issue.body}
 
 Parsed acceptance criteria:
 ${criteria.map((c) => `${c.id}: ${c.text}`).join("\n")}
+
+${feedback ? `Correction required: ${feedback}\n` : ""}
 
 Return ONE JSON object with this exact shape:
 {
@@ -73,6 +173,21 @@ Rules:
   (text of the card/item containing the control). No CSS, no XPath, no nth-child.
 - Cover every acceptance criterion with at least one scenario.
 - Keep each scenario focused and under 20 steps.
+- Every scenario must contain at least one assertion step. Never return finish/done actions in a plan.
+- For this shopping-cart issue, return exactly these five scenarios and criterion mappings:
+  TS-001 add product: AC1, AC2, AC5
+  TS-002 update quantity: AC3, AC4, AC5
+  TS-003 enforce minimum quantity of 1: AC6
+  TS-004 remove product: AC7, AC8, AC9
+  TS-005 multiple products: AC5, AC8, AC9
+- TS-003 must click the button named "−" for Product A, then assert Your Cart contains "Quantity: 1".
+- TS-004 must add Product A, assert "Subtotal: ₹1000.00", click the button named "Remove" for
+  Product A, then assert "Your cart is empty." and "Subtotal: ₹0.00".
+- TS-005 must add Product A, Product B, and Product C; assert all three are present, assert their
+  line totals include ₹1000.00, ₹500.00, and ₹250.00, and assert "Subtotal: ₹1750.00". Remove all
+  three, asserting the subtotal after each removal and the empty-cart/zero-subtotal final state.
+- Use the exact visible button names "Add to Cart", "+", "−", and "Remove" in targets.
+- Use app prices in rupees: Product A ₹1000.00, Product B ₹500.00, Product C ₹250.00.
 - Output JSON only.`;
 }
 
@@ -88,25 +203,33 @@ export async function getPlan(issue) {
     };
   }
 
+  let feedback = "";
   try {
-    const generated = await generateJson(buildPlannerPrompt(issue, criteria), {
-      systemInstruction: PLANNER_SYSTEM,
-      temperature: 0.2
-    });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const generated = await generateJson(buildPlannerPrompt(issue, criteria, feedback), {
+        systemInstruction: PLANNER_SYSTEM,
+        temperature: 0.2
+      });
 
-    const problem = validatePlan(generated);
-    if (problem) throw new Error(problem);
+      const problem = validatePlan(generated, criteria);
+      if (problem) {
+        feedback = `The previous JSON plan was rejected because ${problem}. Correct it and return the complete plan.`;
+        continue;
+      }
 
-    return {
-      plan: {
-        version: 2,
-        source: { kind: "gemini", title: issue.title, labels: issue.labels || [] },
-        app: generated.app || { entry: "index.html" },
-        scenarios: generated.scenarios
-      },
-      source: `Gemini plan (${generated.scenarios.length} scenarios)`,
-      criteria
-    };
+      return {
+        plan: {
+          version: 2,
+          source: { kind: "gemini", title: issue.title, labels: issue.labels || [] },
+          app: generated.app || { entry: "index.html" },
+          scenarios: generated.scenarios
+        },
+        source: `Gemini plan (${generated.scenarios.length} scenarios)`,
+        criteria
+      };
+    }
+
+    throw new Error(feedback || "Gemini did not return a valid test plan.");
   } catch (error) {
     console.warn(`[planner] Gemini plan rejected (${error.message}); using deterministic plan.`);
     return { plan: fallback, source: `deterministic plan (LLM fallback: ${error.message})`, criteria };
@@ -127,7 +250,7 @@ export function renderScenariosMarkdown(plan, issue, criteria) {
     "",
     `Source issue: ${issue.title}`,
     "",
-    `Issue state: Ready for QA (simulated${issue.source === "fixture" ? " mock issue" : ""})`,
+    `Issue state: Ready for QA${issue.source === "fixture" ? " (mock fixture)" : ""}`,
     `Labels: ${(issue.labels || []).join(", ")}`,
     ""
   ];

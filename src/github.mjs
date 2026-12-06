@@ -81,5 +81,31 @@ export function parseAcceptanceCriteria(body) {
   while ((match = regex.exec(body || "")) !== null) {
     criteria.push({ id: match[1], text: match[2].trim() });
   }
-  return criteria;
+  if (criteria.length) {
+    return criteria.sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
+  }
+
+  const section = String(body || "").match(
+    /(?:^|\n)Acceptance criteria\s*\n([\s\S]*?)(?=\n(?:QA notes|Automation trigger|Out of scope)\b|$)/i
+  );
+  const items = (section?.[1] || "")
+    .split(/\r?\n/)
+    .map((line) => line.match(/^\s*-\s*(?:\[[ xX]\]\s*)?(.+?)\s*$/)?.[1])
+    .filter(Boolean);
+
+  return items.map((text, index) => {
+    const value = text.toLowerCase();
+    let id;
+    if (/add an available product|add.*product to the cart/.test(value)) id = "AC1";
+    else if (/displays?.*(name|unit price|quantity|line total)|name.*unit price.*quantity.*line total/.test(value)) id = "AC2";
+    else if (/increase or decrease|change.*quantity|quantity.*increase|quantity.*decrease/.test(value)) id = "AC3";
+    else if (/line total.*updates?.*quantity|line total.*changes?/.test(value)) id = "AC4";
+    else if (/subtotal.*sum of all line totals|subtotal.*sum/.test(value)) id = "AC5";
+    else if (/quantity cannot.*below 1|minimum quantity|quantity.*reduced below 1/.test(value)) id = "AC6";
+    else if (/remove.*product|remove.*item/.test(value)) id = "AC7";
+    else if (/empty.cart message|empty cart.*message/.test(value)) id = "AC8";
+    else if (/subtotal.*updates?.*after.*remov|subtotal.*correctly.*remov/.test(value)) id = "AC9";
+    else id = `AC${index + 1}`;
+    return { id, text };
+  }).sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
 }

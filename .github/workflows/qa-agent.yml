@@ -1,6 +1,13 @@
 name: Autonomous UI QA
 
 on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue number to test
+        required: false
+        default: "1"
+        type: string
   issues:
     types: [labeled, opened, reopened, edited]
 
@@ -11,7 +18,7 @@ permissions:
 jobs:
   qa-agent:
     # Only run when the issue carries the Ready for QA label.
-    if: contains(github.event.issue.labels.*.name, 'ready for QA')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.labels.*.name, 'ready for QA')
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -37,10 +44,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_OWNER: ${{ github.repository_owner }}
           GITHUB_REPO: ${{ github.event.repository.name }}
-          GITHUB_ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GITHUB_ISSUE_NUMBER: ${{ inputs.issue_number || github.event.issue.number || '1' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BASE_URL: https://autonomous-ui-testing-agent.vercel.app
           AGENT_HEADLESS: "true"
-          AGENT_POLICY: auto
+          AGENT_POLICY: llm
 
       - name: Upload execution evidence
         if: always()

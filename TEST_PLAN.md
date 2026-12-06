@@ -74,6 +74,7 @@ empty-cart message. Checkout is out of scope.
 
 ```
 state = { stepIndex: 0, history: [], remainingSteps: 30 }
+assertions = { ran: 0, passed: 0, failed: 0 }
 goto(appUrl)
 for step in 1..30:
     snapshot = observe(page)                 # accessible tree summary
@@ -93,6 +94,9 @@ Two interchangeable policies:
 - **`ScriptedPolicy`** – replays the generated plan. It is the deterministic fallback and is used
   for CI/no-key runs. It still resolves every target against the live DOM, so a renamed/moved
   control is handled by the same locator/self-healing layer.
+
+The target is the public deployment at `https://autonomous-ui-testing-agent.vercel.app` when
+`BASE_URL` is set. Without it, the agent starts the bundled app on a local HTTP server.
 
 ---
 
@@ -114,7 +118,7 @@ Two interchangeable policies:
 - Must not repeat an action that just failed; must not redo a passed step.
 - Receives `remainingSteps`; if the budget is low it must `finish` with `passed:false`.
 - Must base success only on observed content (anti-hallucination rule).
-- Invalid/unsupported output falls back to the deterministic plan for that step.
+- Invalid/unsupported actions fail visibly rather than being represented as a successful LLM step.
 
 ### 4.3 Loop prevention (explicit)
 
@@ -124,7 +128,9 @@ Two interchangeable policies:
 | Self-healing retries | 1 per step | Re-observe, relax target, retry once |
 | Duplicate-action guard | 3 repeats | Abort as a probable loop |
 | Scenario timeout | 90 s | Abort the scenario |
-| Plan validation | — | Reject malformed LLM plans before execution |
+| Gemini request pacing | 4.2 s minimum between calls | Stay within the free-tier 15 requests/minute rate |
+| Transient Gemini errors | Up to 2 retries | Honor provider retry delay for 429/503 responses |
+| Plan validation | — | Reject malformed plans, unknown actions, and scenarios without assertions |
 | Action allow-list | 5 actions | Unknown actions rejected |
 | Prompt budget signal | — | LLM is told the remaining budget and must stop |
 
@@ -156,7 +162,11 @@ for that turn; it carries no business meaning and is refreshed on every observat
   quantities, line totals, subtotal, empty-cart message).
 - `assertPageText` – whole visible page contains a value.
 - `assertCount` – number of semantic matches equals an expected count.
-- Terminal `finish` – only after the plan's assertions pass; `passed:false` records the reason.
+- Runtime assertion tracking counts completed assertion steps and their final outcomes.
+- Terminal `finish` must include an explicit boolean `passed`. `passed:true` is rejected unless at
+  least one assertion passed and no assertion failed; an omitted or invalid value is a failure.
+- `validatePlan` rejects every scenario that has no `assertRegionText`, `assertPageText`, or
+  `assertCount` step, and rejects any unknown action before execution.
 
 Assertions always run against a fresh observation, never against cached values, and re-run once on
 failure to absorb async rendering. A failure message includes expected value and actual region text.
@@ -170,7 +180,8 @@ failure to absorb async rendering. A failure message includes expected value and
 | Missing GitHub credentials | Use bundled fixture (still runs) | plan source in report |
 | Issue not RFQA | Refuse to start, exit non-zero | report "Blocking error" |
 | Missing Gemini key | Deterministic planner/policy | plan source in report |
-| Invalid LLM JSON / action | Fall back to plan, continue | log line |
+| Invalid planner JSON/plan | Use deterministic plan and identify it as fallback in the report | plan source |
+| Invalid LLM policy action or API failure | Fail the scenario; do not disguise it as an LLM pass | failure reason + log |
 | Element not found | Relax + retry once, then fail with visible controls list | failure screenshot + log |
 | Assertion mismatch | Retry once, then fail with expected vs actual | failure screenshot + log |
 | Repeated action | Abort with loop-guard reason | log + report |
@@ -216,8 +227,8 @@ Every run writes:
 
 ## 11. Limitations
 
-- The bundled target is a local mock app served over localhost, not a public site
-  (set `BASE_URL` to point at any deployed app).
+- The bundled public target is `https://autonomous-ui-testing-agent.vercel.app`; if `BASE_URL` is
+  unset, the same app is served locally as a fallback.
 - The deterministic plan is tied to the shopping-cart AC; an LLM key is needed to plan a brand-new
   feature automatically.
 - No authentication/checkout coverage (out of scope for the mock feature).
@@ -227,3 +238,7 @@ Every run writes:
 
 Node.js 22+ · JavaScript (ESM) · Google Gemini (`@google/genai`) · GitHub REST API · Playwright
 (Chromium) · Node `http` static server · GitHub Actions.
+
+The browser automation uses the Playwright Node.js API. It does not currently use Playwright MCP,
+Playwright CLI-driven agent control, or Claude Computer Use; the Node API was selected to keep the
+agent loop and deterministic fallback in the existing Playwright test stack.

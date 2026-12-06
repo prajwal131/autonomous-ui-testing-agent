@@ -1,10 +1,10 @@
 import { promises as fs } from "node:fs";
-import { GoogleGenAI } from "@google/genai";
 import "dotenv/config";
 import { paths } from "./src/paths.mjs";
+import { generateText } from "./src/llm.mjs";
 
 const APP_URL_SNIPPET =
-  "const appUrl = require('node:url').pathToFileURL(require('node:path').resolve(__dirname, '..', 'index.html')).href;";
+  "const appUrl = process.env.BASE_URL || require('node:url').pathToFileURL(require('node:path').resolve(__dirname, '..', 'index.html')).href;";
 
 function sanitizeGeneratedCode(code) {
   let cleaned = code
@@ -31,7 +31,6 @@ async function main() {
   const appHtml = await fs.readFile(paths.index, "utf8");
   const appJs = await fs.readFile(`${paths.root}/script.js`, "utf8");
 
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const prompt = `
 You are an experienced Playwright test automation engineer.
 
@@ -39,11 +38,17 @@ Create a JavaScript Playwright Test file based only on the scenarios and app cod
 
 Rules:
 - Use @playwright/test.
-- Resolve the app with this exact snippet instead of any absolute path:
+- Resolve the app with this exact snippet; never put a machine-specific absolute path in the file:
   ${APP_URL_SNIPPET}
 - Use only behaviours supported by the supplied HTML and JavaScript.
-- Prefer accessible selectors (getByRole, filtered locators) over brittle CSS.
+- Use semantic selectors only: getByRole, getByText, and getByLabel. Do not use CSS classes,
+  IDs, XPath, or page.locator() to find controls or app content.
+- Each product and cart item is an accessible article. Locate Products/Your Cart by region, then
+  locate a product article by its accessible name (for example, Product A), then use getByRole.
+- Assert the subtotal using getByText with exact text, not an ID selector.
 - Include functional tests for every scenario in SCENARIOS.md.
+- Include exactly five tests named TS-001 through TS-005, matching their scenario behavior.
+- Use the app's rupee values, including ₹1000.00, ₹2000.00, and ₹250.00; never use dollar values.
 - Use clear test names and assertions.
 - Do not include explanations, Markdown fences, or any text outside the JavaScript code.
 - Export tests using test() and expect() from @playwright/test.
@@ -59,12 +64,8 @@ APPLICATION JAVASCRIPT:
 ${appJs}
 `;
 
-  const response = await ai.models.generateContent({
-    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-    contents: prompt
-  });
-
-  const code = sanitizeGeneratedCode(response.text || "");
+  const response = await generateText(prompt, { temperature: 0.2 });
+  const code = sanitizeGeneratedCode(response || "");
   if (!code || !code.includes("test(")) {
     throw new Error("Gemini did not return a valid-looking Playwright test file.");
   }

@@ -11,6 +11,21 @@ targets**, and produces a pass/fail report with logs, screenshots, and video evi
 
 GitHub: https://github.com/prajwal131/autonomous-ui-testing-agent
 
+## Live deployment
+
+The shopping-cart app is deployed at https://autonomous-ui-testing-agent.vercel.app.
+
+To run the agent against the public app from PowerShell:
+
+```powershell
+$env:BASE_URL="https://autonomous-ui-testing-agent.vercel.app"
+npm run agent
+```
+
+Set `AGENT_POLICY="llm"` as well when you want to require Gemini; `auto` uses Gemini when an API
+key is configured and otherwise uses the deterministic policy. If `BASE_URL` is unset, the agent
+starts a local static server for development.
+
 ## How it works
 
 ```
@@ -83,6 +98,10 @@ GITHUB_ISSUE_NUMBER=123
 The issue must carry the `ready for QA` label (or `RFQA` / `ready-for-qa`). Otherwise the agent
 refuses to run.
 
+For GitHub Actions, add `GEMINI_API_KEY` as a repository Actions secret. The workflow uses
+GitHub's provided `GITHUB_TOKEN` to read the triggering issue; no personal access token is needed
+for that workflow.
+
 ---
 
 ## Commands
@@ -125,8 +144,9 @@ only to hand the resolved node to Playwright for the current turn.
 - Scenario wall-clock timeout (default 90 s).
 - Duplicate-action guard: the same action repeated more than 3 times aborts the scenario.
 - The policy prompt receives the remaining step budget and must `finish( passed:false )` when low.
-- Any malformed/unsupported LLM action falls back to the deterministic plan.
-- Pass/fail can only come from assertions over observed page content.
+- Invalid/unsupported LLM actions fail visibly rather than being reported as LLM-driven success.
+- A pass requires an explicit `passed: true`, at least one passing assertion, and no failed assertions.
+- The planner rejects scenarios without assertions and any unknown action before execution.
 
 ### Self-healing
 
@@ -166,7 +186,9 @@ Set `GITHUB_WEBHOOK_SECRET` to verify `X-Hub-Signature-256`. The listener starts
 ### GitHub Action
 
 `.github/workflows/qa-agent.yml` runs the agent on `issues: [labeled, opened, reopened, edited]`
-whenever the issue carries `ready for QA`, then uploads `evidence/` as an artifact.
+whenever the issue carries `ready for QA`; it can also be started manually with `workflow_dispatch`.
+It targets the public deployment and uploads `evidence/` as a `qa-evidence` artifact. Configure
+`GEMINI_API_KEY` in the repository's Actions secrets to require a real Gemini run.
 
 ---
 
@@ -186,12 +208,15 @@ whenever the issue carries `ready for QA`, then uploads `evidence/` as an artifa
 |   |-- planner.mjs           # AC -> plan -> SCENARIOS.md
 |   |-- report.mjs            # evidence report
 |   |-- server.mjs            # static server for the target app
+|   |-- paths.mjs             # shared repository/evidence paths
 |   `-- orchestrator.mjs
 |-- scripts/run-agent.mjs
-|-- plans/shopping-cart.plan.json
+|-- plans/
+|   `-- shopping-cart.plan.json # deterministic fallback plan
 |-- fixtures/mock-issue.md
 |-- tests/
 |-- index.html / script.js / style.css
+|-- vercel.json / .vercelignore
 |-- SCENARIOS.md / TEST_PLAN.md / README.md
 `-- webhook-server.mjs
 ```
@@ -206,7 +231,8 @@ npx playwright test tests/shopping-cart.spec.js
 npx playwright test tests/ai-generated.spec.js
 ```
 
-Both specs resolve `index.html` relative to the repo, so they run on any machine.
+All three specs resolve the app relative to the repo by default, so they run on any machine.
+Set `BASE_URL` to run the generated scenarios against the public deployment.
 
 ---
 
@@ -223,9 +249,11 @@ Both specs resolve `index.html` relative to the repo, so they run on any machine
 
 ## Notes and limitations
 
-- The target is a local mock app served over `http://127.0.0.1`; swap `BASE_URL` for a public app.
+- The public target is https://autonomous-ui-testing-agent.vercel.app. When `BASE_URL` is unset,
+  the bundled app is served locally as a development fallback.
 - Checkout/payment/auth are out of scope for the mock feature.
-- LLM runs require network access and a valid key; the deterministic fallback is always available.
+- Gemini runs require network access and a valid key; deterministic planning/execution remains
+  available when running without an API key.
 - Screenshots/videos are committed as evidence, so reruns will change them.
 
 ## Security

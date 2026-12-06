@@ -1,15 +1,12 @@
 import "dotenv/config";
-import { GoogleGenAI } from "@google/genai";
 import { config } from "./src/config.mjs";
+import { generateText } from "./src/llm.mjs";
 
 if (!config.geminiKey) {
   throw new Error("GEMINI_API_KEY is missing from .env");
 }
 
-const ai = new GoogleGenAI({ apiKey: config.geminiKey });
-const response = await ai.models.generateContent({
-  model: config.model,
-  contents: "Reply with exactly: Gemini connection successful."
+const response = await generateText("Reply with exactly: Gemini connection successful.", {
+  temperature: 0
 });
-
-console.log(response.text);
+console.log(response);

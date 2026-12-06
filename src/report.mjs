@@ -26,6 +26,9 @@ function renderScenario(result) {
   lines.push(`**Status:** ${icon}  `);
   lines.push(`**Duration:** ${formatDuration(result.durationMs)}  `);
   lines.push(`**Acceptance criteria:** ${result.acceptanceCriteria.join(", ") || "n/a"}  `);
+  lines.push(
+    `**Assertions:** ${result.assertions?.ran || 0} run; ${result.assertions?.passed || 0} passed / ${result.assertions?.failed || 0} failed  `
+  );
   lines.push(`**Video:** ${result.video ? `[${result.id}.webm](./${result.video})` : "not captured"}  `);
   lines.push(`**Agent log:** [${result.id}.log.md](./${result.log})`);
 
@@ -144,13 +147,14 @@ export async function writeReport(meta) {
     "",
     `- Max ${meta.maxStepsPerScenario} actions per scenario; max ${meta.maxRetriesPerStep} self-healing retry per step.`,
     "- Loop guard aborts after the same action repeats more than three times.",
-    "- Pass/fail is derived only from assertions over observed page content; the agent cannot self-declare success without an explicit finish action.",
+    "- A finish action must provide an explicit boolean `passed` value.",
+    "- A scenario can pass only after at least one assertion has passed and no assertion has failed.",
     "",
     "## Environment",
     "",
     `- Node: ${process.version}`,
     `- Platform: ${process.platform} ${process.arch}`,
-    `- Model: ${meta.model || "n/a"}`,
+    `- Model: ${policyKind === "llm" ? meta.model || "unknown" : "not used"}`,
     `- Plan source: ${planSource || "n/a"}`,
     ""
   );

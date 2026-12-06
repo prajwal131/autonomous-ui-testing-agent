@@ -14,11 +14,12 @@ function renderProducts() {
   productsContainer.innerHTML = "";
 
   products.forEach((product) => {
-    const productElement = document.createElement("div");
+    const productElement = document.createElement("article");
     productElement.className = "product";
+    productElement.setAttribute("aria-labelledby", `product-heading-${product.id}`);
 
     productElement.innerHTML = `
-      <h3>${product.name}</h3>
+      <h3 id="product-heading-${product.id}">${product.name}</h3>
       <p>Price: ₹${product.price.toFixed(2)}</p>
       <button onclick="addToCart(${product.id})">Add to Cart</button>
     `;
@@ -64,11 +65,12 @@ function renderCart() {
 
   cart.forEach((item) => {
     const lineTotal = item.price * item.quantity;
-    const cartItemElement = document.createElement("div");
+    const cartItemElement = document.createElement("article");
     cartItemElement.className = "cart-item";
+    cartItemElement.setAttribute("aria-labelledby", `cart-heading-${item.id}`);
 
     cartItemElement.innerHTML = `
-      <h3>${item.name}</h3>
+      <h3 id="cart-heading-${item.id}">${item.name}</h3>
       <p>Unit price: ₹${item.price.toFixed(2)}</p>
       <p>Quantity: ${item.quantity}</p>
       <p>Line total: ₹${lineTotal.toFixed(2)}</p>

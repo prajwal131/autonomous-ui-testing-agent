@@ -65,3 +65,76 @@ test('region lookup ignores heading whitespace and casing', async () => {
   const region = findRegion(observation, '  your   cart ');
   expect(region.text).toContain('Your cart is empty.');
 });
+
+test('finish without an explicit passed boolean cannot pass', async () => {
+  const { executeAction } = await import('../src/agent/runner.mjs');
+
+  const result = await executeAction(null, observation, { action: 'finish' }, {
+    ran: 1,
+    passed: 1,
+    failed: 0
+  });
+
+  expect(result.terminal).toBe(true);
+  expect(result.passed).toBe(false);
+  expect(result.detail).toContain('passed must be explicitly true or false');
+});
+
+test('early finish cannot pass before any assertion', async () => {
+  const { executeAction } = await import('../src/agent/runner.mjs');
+
+  const result = await executeAction(null, observation, { action: 'finish', passed: true }, {
+    ran: 0,
+    passed: 0,
+    failed: 0
+  });
+
+  expect(result.terminal).toBe(true);
+  expect(result.passed).toBe(false);
+  expect(result.detail).toContain('at least one passing assertion');
+});
+
+test('finish cannot pass when an assertion failed', async () => {
+  const { executeAction } = await import('../src/agent/runner.mjs');
+
+  const result = await executeAction(null, observation, { action: 'finish', passed: true }, {
+    ran: 2,
+    passed: 1,
+    failed: 1
+  });
+
+  expect(result.passed).toBe(false);
+});
+
+test('plan without assertions is rejected', async () => {
+  const { validatePlan } = await import('../src/planner.mjs');
+
+  const problem = validatePlan({
+    scenarios: [{
+      id: 'TS-001',
+      title: 'Click without verification',
+      acceptanceCriteria: ['AC1'],
+      steps: [{ action: 'click', target: { name: 'Add to Cart' } }]
+    }]
+  });
+
+  expect(problem).toContain('has no assertion steps');
+});
+
+test('plan with an unknown action is rejected', async () => {
+  const { validatePlan } = await import('../src/planner.mjs');
+
+  const problem = validatePlan({
+    scenarios: [{
+      id: 'TS-001',
+      title: 'Unknown action',
+      acceptanceCriteria: ['AC1'],
+      steps: [
+        { action: 'assertPageText', value: 'ready' },
+        { action: 'typeText', value: 'unexpected' }
+      ]
+    }]
+  });
+
+  expect(problem).toContain('uses unsupported action "typeText"');
+});
