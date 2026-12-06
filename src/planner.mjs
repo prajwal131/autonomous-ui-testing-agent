@@ -131,6 +131,49 @@ export function validatePlan(plan, criteria = []) {
       return "TS-005 must add Product C";
     }
     if (!hasAssertionValue("TS-005", "₹250.00")) return "TS-005 must assert Product C at ₹250.00";
+    const ts005Steps = stepsFor("TS-005");
+    const productPrices = { "Product A": 1000, "Product B": 500, "Product C": 250 };
+    const addedProducts = new Set(
+      clicksFor("TS-005")
+        .filter((step) => step.target?.name === "Add to Cart")
+        .flatMap((step) => Object.keys(productPrices).filter((name) => step.target?.context?.includes(name)))
+    );
+    if (Object.keys(productPrices).some((name) => !addedProducts.has(name))) {
+      return "TS-005 must add Products A, B, and C before asserting the combined subtotal";
+    }
+
+    let remainingSubtotal = 1750;
+    let sawCombinedSubtotal = false;
+    const removedProducts = new Set();
+    for (let index = 0; index < ts005Steps.length; index += 1) {
+      const step = ts005Steps[index];
+      if (step.action === "assertRegionText" && step.value === "Subtotal: ₹1750.00") {
+        sawCombinedSubtotal = true;
+      }
+      if (step.action !== "click" || step.target?.name !== "Remove") continue;
+      const productName = Object.keys(productPrices).find((name) => step.target?.context?.includes(name));
+      if (!productName || removedProducts.has(productName)) {
+        return "TS-005 must remove each product using its matching item context";
+      }
+      removedProducts.add(productName);
+      remainingSubtotal -= productPrices[productName];
+
+      const nextRemoval = ts005Steps.findIndex(
+        (candidate, candidateIndex) => candidateIndex > index && candidate.action === "click" && candidate.target?.name === "Remove"
+      );
+      const endIndex = nextRemoval === -1 ? ts005Steps.length : nextRemoval;
+      const expectedSubtotal = `Subtotal: ₹${remainingSubtotal.toFixed(2)}`;
+      const subtotalAfterRemoval = ts005Steps
+        .slice(index + 1, endIndex)
+        .some((candidate) => ASSERTION_ACTIONS.has(candidate.action) && candidate.value === expectedSubtotal);
+      if (!subtotalAfterRemoval) {
+        return `TS-005 must assert ${expectedSubtotal} after removing ${productName}`;
+      }
+    }
+    if (!sawCombinedSubtotal) return "TS-005 must assert Subtotal: ₹1750.00 before removals";
+    if (removedProducts.size !== 3 || remainingSubtotal !== 0) {
+      return "TS-005 must remove all three products";
+    }
     if (!hasEmptyCartAssertion("TS-005")) return "TS-005 must assert the empty-cart message";
     if (!hasAssertionValue("TS-005", "Subtotal: ₹0.00")) {
       return "TS-005 must assert Subtotal: ₹0.00 after removing all products";
@@ -185,7 +228,9 @@ Rules:
   Product A, then assert "Your cart is empty." and "Subtotal: ₹0.00".
 - TS-005 must add Product A, Product B, and Product C; assert all three are present, assert their
   line totals include ₹1000.00, ₹500.00, and ₹250.00, and assert "Subtotal: ₹1750.00". Remove all
-  three, asserting the subtotal after each removal and the empty-cart/zero-subtotal final state.
+  three in any order, asserting the correct remaining subtotal after each removal. For example,
+  after removing C the subtotal is ₹1500.00; after B it is ₹1000.00; after A it is ₹0.00. Finish
+  by asserting the empty-cart message and zero subtotal.
 - Use the exact visible button names "Add to Cart", "+", "−", and "Remove" in targets.
 - Use app prices in rupees: Product A ₹1000.00, Product B ₹500.00, Product C ₹250.00.
 - Output JSON only.`;

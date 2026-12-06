@@ -60,21 +60,22 @@ export async function observe(page) {
 
     const regionOf = (element) => {
       let node = element;
+      let articleLabel = "";
       while (node && node !== document.body) {
         const tag = node.tagName;
+        const label = regionLabel(node);
+        if (tag === "ARTICLE" && !articleLabel) articleLabel = label;
         if (
           tag === "SECTION" ||
-          tag === "ARTICLE" ||
           tag === "ASIDE" ||
           tag === "FORM" ||
           node.getAttribute("role") === "region"
         ) {
-          const label = regionLabel(node);
           if (label) return label;
         }
         node = node.parentElement;
       }
-      return "Page";
+      return articleLabel || "Page";
     };
 
     const contextOf = (element) => {

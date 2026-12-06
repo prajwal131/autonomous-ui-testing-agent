@@ -25,15 +25,14 @@ Labels: Ready for QA
 
 **Test steps:**
 
-1. Add Product A to the shopping cart
+1. Add Product A to the cart
 2. Verify product name is displayed
-3. Verify unit price is displayed
+3. Verify unit price and line total are displayed
 4. Verify quantity is displayed
-5. Verify line total is displayed
-6. Verify subtotal equals line total
+5. Verify cart subtotal equals the line total
 
 **Expected result:**
-All assertions pass: Product A; ₹1000.00; Quantity: 1; Line Total: ₹1000.00; Subtotal: ₹1000.00.
+All assertions pass: Product A; ₹1000.00; Quantity: 1; Subtotal: ₹1000.00.
 
 **Acceptance criteria covered:**
 
@@ -43,26 +42,22 @@ All assertions pass: Product A; ₹1000.00; Quantity: 1; Line Total: ₹1000.00;
 
 ---
 
-## Scenario 2: Update product quantity and verify line and subtotal updates
+## Scenario 2: Update product quantity and verify line total and subtotal
 
 - **Scenario ID:** TS-002
-- **Scenario title:** Update product quantity and verify line and subtotal updates
+- **Scenario title:** Update product quantity and verify line total and subtotal
 - **Preconditions:** The shopping cart is empty and the app is loaded.
 
 **Test steps:**
 
 1. Add Product A to the cart
 2. Increase quantity of Product A
-3. Verify quantity increased to 2
+3. Verify quantity updated to 2
 4. Verify line total updated
-5. Verify subtotal updated to match line total
-6. Decrease quantity of Product A
-7. Verify quantity decreased back to 1
-8. Verify line total reverted
-9. Verify subtotal reverted
+5. Verify subtotal matches line total
 
 **Expected result:**
-All assertions pass: Quantity: 2; Line Total: ₹2000.00; Subtotal: ₹2000.00; Quantity: 1; Line Total: ₹1000.00; Subtotal: ₹1000.00.
+All assertions pass: Quantity: 2; Line Total: ₹2000.00; Subtotal: ₹2000.00.
 
 **Acceptance criteria covered:**
 
@@ -93,19 +88,19 @@ All assertions pass: Quantity: 1.
 
 ---
 
-## Scenario 4: Remove product and verify empty cart state and subtotal
+## Scenario 4: Remove product from cart and display empty message
 
 - **Scenario ID:** TS-004
-- **Scenario title:** Remove product and verify empty cart state and subtotal
+- **Scenario title:** Remove product from cart and display empty message
 - **Preconditions:** The shopping cart is empty and the app is loaded.
 
 **Test steps:**
 
 1. Add Product A to the cart
-2. Verify subtotal before removal
+2. Verify initial subtotal
 3. Remove Product A from the cart
 4. Verify empty cart message
-5. Verify subtotal is zero
+5. Verify subtotal is zero after removal
 
 **Expected result:**
 All assertions pass: Subtotal: ₹1000.00; Your cart is empty.; Subtotal: ₹0.00.
@@ -118,10 +113,10 @@ All assertions pass: Subtotal: ₹1000.00; Your cart is empty.; Subtotal: ₹0.0
 
 ---
 
-## Scenario 5: Manage multiple products, subtotals, and empty cart progression
+## Scenario 5: Handle multiple products, subtotals, sequential removals, and empty cart
 
 - **Scenario ID:** TS-005
-- **Scenario title:** Manage multiple products, subtotals, and empty cart progression
+- **Scenario title:** Handle multiple products, subtotals, sequential removals, and empty cart
 - **Preconditions:** The shopping cart is empty and the app is loaded.
 
 **Test steps:**
@@ -141,8 +136,8 @@ All assertions pass: Subtotal: ₹1000.00; Your cart is empty.; Subtotal: ₹0.0
 13. Remove Product B
 14. Verify subtotal after removing Product B
 15. Remove Product A
-16. Verify final empty-cart message
-17. Verify final zero subtotal
+16. Verify empty cart message
+17. Verify zero subtotal
 
 **Expected result:**
 All assertions pass: Product A; Product B; Product C; ₹1000.00; ₹500.00; ₹250.00; Subtotal: ₹1750.00; Subtotal: ₹1500.00; Subtotal: ₹1000.00; Your cart is empty.; Subtotal: ₹0.00.

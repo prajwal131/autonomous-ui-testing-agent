@@ -125,7 +125,7 @@ for that workflow.
 
 - `role` (explicit ARIA role or derived from the tag)
 - `name` (aria-label / visible text / placeholder / title)
-- `region` (nearest section/article heading, e.g. "Your Cart")
+- `region` (containing section heading, e.g. "Your Cart"; article heading is the fallback)
 - `context` (text of the card/item containing the control, e.g. "Product A ... Add to Cart")
 
 Targets look like:

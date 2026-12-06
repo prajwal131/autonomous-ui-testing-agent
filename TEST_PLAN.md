@@ -142,11 +142,13 @@ The agent does **not** depend on application CSS. `observer.mjs` builds:
 
 - **role** – ARIA role or tag-derived (`button`, `link`, `textbox`, ...).
 - **name** – aria-label, visible text, value, placeholder, or title.
-- **region** – nearest `section`/`article`/`form` heading (e.g. "Products", "Your Cart").
+- **region** – containing section/form heading (e.g. "Products", "Your Cart"); article heading is
+  used when there is no enclosing labelled region.
 - **context** – text of the nearest card/item containing the control (e.g. "Product A ... Add to Cart").
 
 Resolution scores candidates: exact name > prefix > substring > token overlap, with region and
-context narrowing. Ties prefer the shortest name (the most specific control).
+context narrowing. Region identifies the containing section while context identifies the item
+article, so repeated cart controls remain distinguishable.
 
 If resolution fails, `locator.mjs` relaxes in order — drop `context`, drop `region`, then fuzzy
 name — and marks the step `healed`. This is what allows the agent to survive minor UI changes.

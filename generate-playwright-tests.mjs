@@ -17,7 +17,7 @@ function sanitizeGeneratedCode(code) {
     /const\s+\w+\s*=\s*['"]file:\/\/\/[^'"]*index\.html['"]\s*;?/g,
     APP_URL_SNIPPET
   );
-  return cleaned;
+  return cleaned.replace(/[ \t]+$/gm, "");
 }
 
 async function main() {

@@ -66,6 +66,40 @@ test('region lookup ignores heading whitespace and casing', async () => {
   expect(region.text).toContain('Your cart is empty.');
 });
 
+test('observer keeps cart item context while using its section as the region', async ({ page }) => {
+  await page.setContent(`
+    <section aria-labelledby="cart-heading">
+      <h2 id="cart-heading">Your Cart</h2>
+      <article aria-labelledby="a-heading">
+        <h3 id="a-heading">Product A</h3><p>Unit price: ₹1000.00</p>
+        <button>Remove</button>
+      </article>
+      <article aria-labelledby="b-heading">
+        <h3 id="b-heading">Product B</h3><p>Unit price: ₹500.00</p>
+        <button>Remove</button>
+      </article>
+      <article aria-labelledby="c-heading">
+        <h3 id="c-heading">Product C</h3><p>Unit price: ₹250.00</p>
+        <button>Remove</button>
+      </article>
+    </section>
+  `);
+  const { observe } = await import('../src/agent/observer.mjs');
+  const { resolveTarget } = await import('../src/agent/locator.mjs');
+  const snapshot = await observe(page);
+
+  const result = resolveTarget(snapshot, {
+    role: 'button',
+    name: 'Remove',
+    region: 'Your Cart',
+    context: 'Product C Unit price: ₹250.00 Remove'
+  });
+
+  expect(result.element.region).toBe('Your Cart');
+  expect(result.element.context).toContain('Product C');
+  expect(result.healed).toBe(false);
+});
+
 test('finish without an explicit passed boolean cannot pass', async () => {
   const { executeAction } = await import('../src/agent/runner.mjs');
 

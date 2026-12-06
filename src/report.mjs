@@ -23,13 +23,13 @@ function renderScenario(result) {
   const icon = result.status === "passed" ? "PASS" : "FAIL";
 
   lines.push(`### ${result.id} - ${result.title}`, "");
-  lines.push(`**Status:** ${icon}  `);
-  lines.push(`**Duration:** ${formatDuration(result.durationMs)}  `);
-  lines.push(`**Acceptance criteria:** ${result.acceptanceCriteria.join(", ") || "n/a"}  `);
+  lines.push(`- **Status:** ${icon}`);
+  lines.push(`- **Duration:** ${formatDuration(result.durationMs)}`);
+  lines.push(`- **Acceptance criteria:** ${result.acceptanceCriteria.join(", ") || "n/a"}`);
   lines.push(
-    `**Assertions:** ${result.assertions?.ran || 0} run; ${result.assertions?.passed || 0} passed / ${result.assertions?.failed || 0} failed  `
+    `- **Assertions:** ${result.assertions?.ran || 0} run; ${result.assertions?.passed || 0} passed / ${result.assertions?.failed || 0} failed`
   );
-  lines.push(`**Video:** ${result.video ? `[${result.id}.webm](./${result.video})` : "not captured"}  `);
+  lines.push(`- **Video:** ${result.video ? `[${result.id}.webm](./${result.video})` : "not captured"}`);
   lines.push(`**Agent log:** [${result.id}.log.md](./${result.log})`);
 
   if (result.failureReason) {

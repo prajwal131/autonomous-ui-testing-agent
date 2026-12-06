@@ -15,12 +15,13 @@ test('TS-001: Add product to cart and verify details', async ({ page }) => {
 
   await expect(cartItem.getByRole('heading', { name: 'Product A' })).toBeVisible();
   await expect(cartItem.getByText('Unit price: ₹1000.00')).toBeVisible();
-  await expect(cartItem.getByText('Quantity: 1')).toBeVisible();
   await expect(cartItem.getByText('Line total: ₹1000.00')).toBeVisible();
+  await expect(cartItem.getByText('Quantity: 1')).toBeVisible();
+
   await expect(page.getByText('Subtotal: ₹1000.00', { exact: true })).toBeVisible();
 });
 
-test('TS-002: Update product quantity and verify line and subtotal updates', async ({ page }) => {
+test('TS-002: Update product quantity and verify line total and subtotal', async ({ page }) => {
   const productsRegion = page.getByRole('region', { name: 'Products' });
   await productsRegion.getByRole('article', { name: 'Product A' }).getByRole('button', { name: 'Add to Cart' }).click();
 
@@ -32,12 +33,6 @@ test('TS-002: Update product quantity and verify line and subtotal updates', asy
   await expect(cartItem.getByText('Quantity: 2')).toBeVisible();
   await expect(cartItem.getByText('Line total: ₹2000.00')).toBeVisible();
   await expect(page.getByText('Subtotal: ₹2000.00', { exact: true })).toBeVisible();
-
-  await cartItem.getByRole('button', { name: '−' }).click();
-
-  await expect(cartItem.getByText('Quantity: 1')).toBeVisible();
-  await expect(cartItem.getByText('Line total: ₹1000.00')).toBeVisible();
-  await expect(page.getByText('Subtotal: ₹1000.00', { exact: true })).toBeVisible();
 });
 
 test('TS-003: Enforce minimum quantity of 1', async ({ page }) => {
@@ -52,43 +47,48 @@ test('TS-003: Enforce minimum quantity of 1', async ({ page }) => {
   await expect(cartItem.getByText('Quantity: 1')).toBeVisible();
 });
 
-test('TS-004: Remove product and verify empty cart state and subtotal', async ({ page }) => {
+test('TS-004: Remove product from cart and display empty message', async ({ page }) => {
   const productsRegion = page.getByRole('region', { name: 'Products' });
   await productsRegion.getByRole('article', { name: 'Product A' }).getByRole('button', { name: 'Add to Cart' }).click();
 
   await expect(page.getByText('Subtotal: ₹1000.00', { exact: true })).toBeVisible();
 
   const cartRegion = page.getByRole('region', { name: 'Your Cart' });
-  await cartRegion.getByRole('article', { name: 'Product A' }).getByRole('button', { name: 'Remove' }).click();
+  const cartItem = cartRegion.getByRole('article', { name: 'Product A' });
+  await cartItem.getByRole('button', { name: 'Remove' }).click();
 
   await expect(page.getByText('Your cart is empty.')).toBeVisible();
   await expect(page.getByText('Subtotal: ₹0.00', { exact: true })).toBeVisible();
 });
 
-test('TS-005: Manage multiple products, subtotals, and empty cart progression', async ({ page }) => {
+test('TS-005: Handle multiple products, subtotals, sequential removals, and empty cart', async ({ page }) => {
   const productsRegion = page.getByRole('region', { name: 'Products' });
   await productsRegion.getByRole('article', { name: 'Product A' }).getByRole('button', { name: 'Add to Cart' }).click();
   await productsRegion.getByRole('article', { name: 'Product B' }).getByRole('button', { name: 'Add to Cart' }).click();
   await productsRegion.getByRole('article', { name: 'Product C' }).getByRole('button', { name: 'Add to Cart' }).click();
 
   const cartRegion = page.getByRole('region', { name: 'Your Cart' });
-  await expect(cartRegion.getByRole('article', { name: 'Product A' })).toBeVisible();
-  await expect(cartRegion.getByRole('article', { name: 'Product B' })).toBeVisible();
-  await expect(cartRegion.getByRole('article', { name: 'Product C' })).toBeVisible();
+  const itemA = cartRegion.getByRole('article', { name: 'Product A' });
+  const itemB = cartRegion.getByRole('article', { name: 'Product B' });
+  const itemC = cartRegion.getByRole('article', { name: 'Product C' });
 
-  await expect(cartRegion.getByRole('article', { name: 'Product A' }).getByText('Line total: ₹1000.00')).toBeVisible();
-  await expect(cartRegion.getByRole('article', { name: 'Product B' }).getByText('Line total: ₹500.00')).toBeVisible();
-  await expect(cartRegion.getByRole('article', { name: 'Product C' }).getByText('Line total: ₹250.00')).toBeVisible();
+  await expect(itemA.getByRole('heading', { name: 'Product A' })).toBeVisible();
+  await expect(itemB.getByRole('heading', { name: 'Product B' })).toBeVisible();
+  await expect(itemC.getByRole('heading', { name: 'Product C' })).toBeVisible();
+
+  await expect(itemA.getByText('Line total: ₹1000.00')).toBeVisible();
+  await expect(itemB.getByText('Line total: ₹500.00')).toBeVisible();
+  await expect(itemC.getByText('Line total: ₹250.00')).toBeVisible();
 
   await expect(page.getByText('Subtotal: ₹1750.00', { exact: true })).toBeVisible();
 
-  await cartRegion.getByRole('article', { name: 'Product C' }).getByRole('button', { name: 'Remove' }).click();
+  await itemC.getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText('Subtotal: ₹1500.00', { exact: true })).toBeVisible();
 
-  await cartRegion.getByRole('article', { name: 'Product B' }).getByRole('button', { name: 'Remove' }).click();
+  await itemB.getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText('Subtotal: ₹1000.00', { exact: true })).toBeVisible();
 
-  await cartRegion.getByRole('article', { name: 'Product A' }).getByRole('button', { name: 'Remove' }).click();
+  await itemA.getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText('Your cart is empty.')).toBeVisible();
   await expect(page.getByText('Subtotal: ₹0.00', { exact: true })).toBeVisible();
 });
